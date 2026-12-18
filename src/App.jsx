@@ -22,6 +22,112 @@ const CATEGORY_LABELS = {
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS)
 
+const CATEGORY_OPTIONS = [
+  { value: 'all', label: 'All' },
+  ...CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))
+]
+
+const SORT_OPTIONS = [
+  { value: 'featured', label: 'Featured' },
+  { value: 'price-asc', label: 'Price: Low to High' },
+  { value: 'price-desc', label: 'Price: High to Low' },
+  { value: 'name-asc', label: 'Name: A to Z' }
+]
+
+function CustomSelect({ label, value, options, onChange, alignRight = false }) {
+  const [open, setOpen] = useState(false)
+  const containerRef = useRef(null)
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setOpen(false)
+      }
+    }
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [])
+
+  const selected = options.find((opt) => opt.value === value)
+
+  return (
+    <div ref={containerRef} className="relative w-full sm:w-auto">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className={`w-full sm:w-auto px-3.5 py-2 rounded-xl border text-xs sm:text-sm flex items-center justify-between gap-2.5 transition cursor-pointer ${
+          open
+            ? 'border-[#1C1E21] bg-[#F5F6F7]'
+            : 'border-[#D8DCE0] bg-white hover:bg-[#F5F6F7]'
+        }`}
+      >
+        <span className="truncate text-[#1C1E21]">
+          {label && <span className="text-[#6E737B] mr-1">{label}:</span>}
+          <span className="font-medium">{selected?.label}</span>
+        </span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          className={`w-3.5 h-3.5 text-[#6E737B] shrink-0 transition-transform duration-200 ${
+            open ? 'rotate-180 text-[#1C1E21]' : ''
+          }`}
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+
+      {open && (
+        <div
+          className={`absolute z-20 mt-2 min-w-[200px] w-full sm:w-56 rounded-xl bg-white border border-[#D8DCE0] shadow-lg py-1.5 max-h-64 overflow-y-auto ${
+            alignRight ? 'right-0 sm:left-0 sm:right-auto' : 'left-0'
+          }`}
+        >
+          {options.map((opt) => {
+            const isActive = opt.value === value
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  onChange(opt.value)
+                  setOpen(false)
+                }}
+                className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 transition cursor-pointer ${
+                  isActive
+                    ? 'bg-[#E6E8EB] text-[#1C1E21] font-medium'
+                    : 'text-[#6E737B] hover:bg-[#F5F6F7] hover:text-[#1C1E21]'
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {isActive && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className="w-3.5 h-3.5 text-[#1C1E21] shrink-0"
+                  >
+                    <path d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const formatIDR = (usd) =>
   `Rp ${Math.round(usd * KURS_USD_IDR).toLocaleString('id-ID')}`
 
@@ -47,18 +153,19 @@ function App() {
   const getData = () => {
     setLoading(true)
     setError(null)
-    fetch('https://dummyjson.com/products?limit=0').then(res => {
+    fetch('https://dummyjson.com/products?limit=0')
+      .then((res) => {
         if (!res.ok) throw new Error('Failed Loading Product Data')
         return res.json()
       })
-      .then(data => {
-        const filtered = data.products.filter(p =>
+      .then((data) => {
+        const filtered = data.products.filter((p) =>
           CATEGORIES.includes(p.category)
         )
         setProducts(filtered)
         setLoading(false)
       })
-      .catch(err => {
+      .catch((err) => {
         setError(err.message)
         setLoading(false)
       })
@@ -142,51 +249,51 @@ function App() {
     (onlyInStock ? 1 : 0) +
     (onlySale ? 1 : 0)
 
-  if (loading) return (
-    <div className="min-h-screen bg-[#FFFFFF] flex items-center justify-center px-6">
-      <div className="w-full max-w-xs rounded-2xl border border-[#D8DCE0] overflow-hidden text-center">
-        <div className="bg-[#F5F6F7] px-6 py-8 flex flex-col items-center gap-3">
-          <span className="text-[#1C1E21] font-semibold tracking-[0.2em] text-xs">
-            CIEL &amp; MER
-          </span>
-        </div>
-        <div className="bg-[#E6E8EB] px-6 py-4 flex items-center justify-center gap-2.5">
-          <span className="w-3.5 h-3.5 border-2 border-[#D8DCE0] border-t-[#1C1E21] rounded-full animate-spin" />
-          <p className="text-[#6E737B] text-xs font-medium">
-            Loading Products...
-          </p>
-        </div>
-      </div>
-    </div>
-  )
-
-  if (error) return (
-    <div className="min-h-screen bg-[#FFFFFF] flex items-center justify-center px-6">
-      <div className="w-full max-w-sm rounded-2xl border border-[#D8DCE0] overflow-hidden text-center">
-        <div className="bg-[#F5F6F7] px-6 py-8 flex flex-col items-center gap-2">
-          <div className="w-10 h-10 rounded-full bg-[#E6E8EB] border border-[#D8DCE0] flex items-center justify-center text-[#1C1E21] font-semibold text-sm mb-1">
-            !
+  if (loading)
+    return (
+      <div className="min-h-screen bg-[#FFFFFF] flex items-center justify-center px-6">
+        <div className="w-full max-w-xs rounded-2xl border border-[#D8DCE0] overflow-hidden text-center">
+          <div className="bg-[#F5F6F7] px-6 py-8 flex flex-col items-center gap-3">
+            <span className="text-[#1C1E21] font-semibold tracking-[0.2em] text-xs">
+              CIEL &amp; MER
+            </span>
           </div>
-          <p className="text-[#1C1E21] font-medium text-sm">
-            Unable to Load Products
-          </p>
-          <p className="text-[#6E737B] text-xs leading-relaxed">
-            {error}
-          </p>
-        </div>
-        <div className="bg-[#E6E8EB] p-4">
-          <button
-            onClick={getData}
-            className="w-full py-2.5 px-4 bg-[#1C1E21] text-white rounded-lg text-xs font-medium hover:opacity-90 transition cursor-pointer"
-          >
-            Try Again
-          </button>
+          <div className="bg-[#E6E8EB] px-6 py-4 flex items-center justify-center gap-2.5">
+            <span className="w-3.5 h-3.5 border-2 border-[#D8DCE0] border-t-[#1C1E21] rounded-full animate-spin" />
+            <p className="text-[#6E737B] text-xs font-medium">
+              Loading Products...
+            </p>
+          </div>
         </div>
       </div>
-    </div>
-  )
+    )
 
- return (
+  if (error)
+    return (
+      <div className="min-h-screen bg-[#FFFFFF] flex items-center justify-center px-6">
+        <div className="w-full max-w-sm rounded-2xl border border-[#D8DCE0] overflow-hidden text-center">
+          <div className="bg-[#F5F6F7] px-6 py-8 flex flex-col items-center gap-2">
+            <div className="w-10 h-10 rounded-full bg-[#E6E8EB] border border-[#D8DCE0] flex items-center justify-center text-[#1C1E21] font-semibold text-sm mb-1">
+              !
+            </div>
+            <p className="text-[#1C1E21] font-medium text-sm">
+              Unable to Load Products
+            </p>
+            <p className="text-[#6E737B] text-xs leading-relaxed">{error}</p>
+          </div>
+          <div className="bg-[#E6E8EB] p-4">
+            <button
+              onClick={getData}
+              className="w-full py-2.5 px-4 bg-[#1C1E21] text-white rounded-lg text-xs font-medium hover:opacity-90 transition cursor-pointer"
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+
+  return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#1C1E21] flex flex-col">
       {/* Navbar */}
       <header className="sticky top-0 z-30 bg-[#FFFFFF]/90 backdrop-blur border-b border-[#E6E8EB]">
@@ -271,30 +378,20 @@ function App() {
 
         {/* Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <select
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-3 w-full sm:w-auto">
+            <CustomSelect
+              label="Category"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="px-3.5 py-2 rounded-lg border border-[#D8DCE0] bg-[#FFFFFF] text-[#1C1E21] text-sm focus:outline-none focus:border-[#1C1E21] cursor-pointer"
-            >
-              <option value="all">All Categories</option>
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {CATEGORY_LABELS[c]}
-                </option>
-              ))}
-            </select>
-
-            <select
+              options={CATEGORY_OPTIONS}
+              onChange={setCategory}
+            />
+            <CustomSelect
+              label="Sort"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="px-3.5 py-2 rounded-lg border border-[#D8DCE0] bg-[#FFFFFF] text-[#1C1E21] text-sm focus:outline-none focus:border-[#1C1E21] cursor-pointer"
-            >
-              <option value="featured">Sort: Featured</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="name-asc">Name: A to Z</option>
-            </select>
+              options={SORT_OPTIONS}
+              onChange={setSortBy}
+              alignRight
+            />
           </div>
 
           <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -305,7 +402,7 @@ function App() {
                 placeholder="Search Product..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-3.5 pr-8 py-2 rounded-lg border border-[#D8DCE0] bg-white text-[#1C1E21] text-sm placeholder:text-[#6E737B] focus:outline-none focus:border-[#1C1E21]"
+                className="w-full pl-3.5 pr-8 py-2 rounded-xl border border-[#D8DCE0] bg-white text-[#1C1E21] text-xs sm:text-sm placeholder:text-[#6E737B] focus:outline-none focus:border-[#1C1E21]"
               />
               {search && (
                 <button
@@ -319,7 +416,7 @@ function App() {
 
             <button
               onClick={() => setShowFilters((prev) => !prev)}
-              className={`px-3.5 py-2 rounded-lg border text-sm flex items-center gap-2 transition cursor-pointer ${
+              className={`px-3.5 py-2 rounded-xl border text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer ${
                 showFilters || activeFilterCount > 0
                   ? 'border-[#1C1E21] bg-[#E6E8EB] text-[#1C1E21]'
                   : 'border-[#D8DCE0] bg-white text-[#1C1E21] hover:bg-[#F5F6F7]'
@@ -486,7 +583,7 @@ function App() {
 
         {/* Pagination */}
         {!loading && totalPages > 1 && (
-          <div className="flex items-center justify-center gap-1.5 mt-10">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 mt-10">
             <button
               onClick={() => handlePageChange(Math.max(1, page - 1))}
               disabled={page === 1}
@@ -526,11 +623,11 @@ function App() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl max-w-2xl w-full overflow-hidden border border-[#D8DCE0] grid grid-cols-1 sm:grid-cols-2 shadow-xl"
+            className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-[#D8DCE0] grid grid-cols-1 sm:grid-cols-2 shadow-xl"
           >
             {/* Left Gallery */}
             <div className="bg-[#F5F6F7] p-6 flex flex-col items-center justify-between gap-4">
-              <div className="h-60 w-full flex items-center justify-center">
+              <div className="h-44 sm:h-60 w-full flex items-center justify-center">
                 <img
                   src={activeImage}
                   alt={selectedProduct.title}
